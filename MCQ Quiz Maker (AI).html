@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCQ Quiz Maker</title>
+<style>
+  :root{--bg:#f4f6fb;--card:#fff;--ink:#1c2333;--mute:#6a7388;--line:#e2e6f0;--brand:#4f46e5;--brand2:#eef0ff;--ok:#15803d;--okbg:#e8f7ee;--bad:#b91c1c;--badbg:#fdecec;--warn:#b45309;--warnbg:#fff6e5}
+  @media(prefers-color-scheme:dark){:root{--bg:#10131c;--card:#181c28;--ink:#e8ebf5;--mute:#98a1b8;--line:#2a3042;--brand:#818cf8;--brand2:#232850;--ok:#4ade80;--okbg:#12301f;--bad:#f87171;--badbg:#3a1717;--warn:#fbbf24;--warnbg:#33290f}}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+  .wrap{max-width:820px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:26px;margin:8px 0 4px}
+  .sub{color:var(--mute);margin:0 0 20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+  .drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;cursor:pointer;color:var(--mute);transition:.15s}
+  .drop:hover,.drop.on{border-color:var(--brand);background:var(--brand2);color:var(--ink)}
+  textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);color:var(--ink);font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+  button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px}
+  button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .opts label{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:14px}
+  .msg{padding:10px 12px;border-radius:10px;font-size:14px;margin-top:12px;background:var(--warnbg);color:var(--warn)}
+  .msg.ok{background:var(--okbg);color:var(--ok)}
+  .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:6px 0 16px}
+  .bar i{display:block;height:100%;background:var(--brand);transition:width .25s}
+  .meta{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+  .q{font-size:19px;font-weight:600;margin:6px 0 16px;white-space:pre-line}
+  .opt{display:flex;gap:12px;width:100%;text-align:left;margin-bottom:10px;padding:12px 14px;align-items:flex-start}
+  .opt:hover:not(:disabled){border-color:var(--brand);background:var(--brand2)}
+  .opt .l{flex:none;width:28px;height:28px;border-radius:50%;background:var(--brand2);color:var(--brand);display:grid;place-items:center;font-weight:700;font-size:14px}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}.opt.right .l{background:var(--ok);color:#fff}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}.opt.wrong .l{background:var(--bad);color:#fff}
+  .opt:disabled{opacity:1;cursor:default}
+  .exp h3{margin:0 0 10px;font-size:17px}
+  .item{border-left:4px solid var(--line);padding:8px 12px;margin:10px 0;background:var(--bg);border-radius:0 10px 10px 0;font-size:15px}
+  .item.ok{border-color:var(--ok)}.item.bad{border-color:var(--bad)}
+  .item b{display:block;margin-bottom:2px}
+  .src{font-size:12px;color:var(--mute)}.src a{color:var(--brand)}
+  .spin{color:var(--mute);font-size:14px}
+  .big{font-size:52px;font-weight:800;color:var(--brand);margin:4px 0}
+  .rv{border-top:1px solid var(--line);padding:12px 0;font-size:15px}
+  small.hint{color:var(--mute)}
+  pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;overflow:auto}
+  details summary{cursor:pointer;color:var(--brand);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🧠 MCQ Quiz Maker</h1>
+  <p class="sub">Upload MCQs in <b>any messy format</b> → Claude AI finds the questions → quiz → right answer + why every wrong option is wrong, in easy English.</p>
+
+  <!-- SETUP -->
+  <div id="setup">
+    <div class="card">
+      <div class="drop" id="drop">📁 <b>Click or drag a file here</b><br><small>.txt, .csv or .json</small>
+        <input type="file" id="file" accept=".txt,.csv,.json,.md,text/*,application/json" hidden></div>
+      <p style="margin:14px 0 6px"><b>Or paste your questions:</b></p>
+      <textarea id="paste" placeholder="1. What is the capital of France?&#10;A) Berlin&#10;B) Paris&#10;C) Madrid&#10;D) Rome&#10;Answer: B"></textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" id="make">▶ Make Quiz</button>
+        <button id="sample">Load sample</button>
+        <button id="dl">⬇ Download sample file</button>
+      </div>
+      <div class="row opts" style="margin-top:14px">
+        <label><input type="checkbox" id="shQ"> Shuffle questions</label>
+        <label><input type="checkbox" id="shO"> Shuffle options</label>
+        <label><input type="checkbox" id="ai" checked> 🤖 Use AI to detect questions</label>
+        <label><input type="checkbox" id="net" checked> Show reasons (AI / internet)</label>
+      </div>
+      <div id="aist" class="src" style="margin-top:10px"></div>
+      <div id="keybox" hidden style="margin-top:8px"><small class="hint">AI is not built in here. Paste your Anthropic API key to use AI (stays in this page only):</small>
+        <input id="key" type="password" placeholder="sk-ant-..." style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)"></div>
+      <div id="smsg"></div>
+    </div>
+    <div class="card">
+      <details><summary>How to write the file (formats allowed)</summary>
+<pre>TEXT (.txt)
+1. Question text?
+A) option one
+B) option two
+C) option three
+D) option four
+Answer: B
+Explanation: (optional) your own reason
+
+CSV (.csv)  columns:
+question,A,B,C,D,answer,explanation
+
+JSON (.json)
+[{"question":"...","options":["a","b","c","d"],"answer":"B","explanation":"optional"}]</pre>
+      <small class="hint">The answer can be a letter (B) or the full option text. With AI on, questions with no answer key get an AI-chosen answer (marked ⚠). Without AI, they are skipped.</small></details>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quiz" hidden>
+    <div class="card">
+      <div class="meta"><span id="qn"></span><span id="sc"></span></div>
+      <div class="bar"><i id="pb"></i></div>
+      <div class="q" id="qt"></div>
+      <div id="ops"></div>
+    </div>
+    <div class="card exp" id="expc" hidden></div>
+    <div class="row" id="nav" hidden><button class="primary" id="next">Next →</button></div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result" hidden></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L = 'ABCDEFGH';
+let Q = [], idx = 0, score = 0, answers = [], wcache = {}, ecache = {};
+
+/* ================= AI LAYER =================
+   1) Inside Claude (published page): uses the built-in "sample" capability. No key needed.
+   2) Opened as a normal file: uses your own Anthropic API key. */
+let sampler = null;
+(async()=>{
+  try{ if(window.claude && window.claude.use) sampler = await window.claude.use('sample'); }catch(e){ sampler = null; }
+  refreshAIStatus();
+})();
+const apiKey = () => ($('#key').value||'').trim();
+const aiReady = () => !!sampler || !!apiKey();
+function refreshAIStatus(){
+  if(sampler){ $('#aist').textContent='🤖 Claude AI is ready (built in).'; $('#keybox').hidden=true; }
+  else{ $('#aist').textContent='🤖 AI not built in here — add an API key below, or use the free smart reader.'; $('#keybox').hidden=false; }
+}
+async function aiText(prompt, tier){
+  if(sampler){
+    const r = await sampler(prompt, {modelTier: tier||'default', cache:false});
+    if(r.truncated) throw new Error('AI answer was cut short');
+    return r.text;
+  }
+  const r = await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{
+      'content-type':'application/json','x-api-key':apiKey(),'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:8000,messages:[{role:'user',content:prompt}]})});
+  const j = await r.json(); if(!r.ok) throw new Error(j.error&&j.error.message||'API error');
+  return j.content.map(c=>c.text||'').join('');
+}
+function pickJSON(t, open, close){
+  t = t.replace(/```(?:json)?/gi,'');
+  const a = t.indexOf(open), b = t.lastIndexOf(close);
+  if(a<0||b<a) throw new Error('No JSON in AI answer');
+  return JSON.parse(t.slice(a,b+1));
+}
+
+/* ---- AI: detect MCQs from messy text ---- */
+const EXTRACT_PROMPT = `You are reading messy text copied from MCQ question papers (any format). Extract every multiple-choice question.
+Rules:
+- Return ONLY a JSON array. No other words.
+- Each item: {"question": string, "options": [string,...], "answer": "A"|"B"|"C"|"D"|null, "guessed": boolean, "explanation": string}
+- "options" = only the answer choices in order, WITHOUT their letters like (a) or A).
+- If a question has a list (List I / List II, statements, items A-E, assertion/reason), put that list inside "question" using \\n line breaks. Then the options are the "Codes" choices.
+- "answer" = letter of the correct option (a=A, b=B, c=C, d=D). Use the answer key in the text, e.g. "Correct Answer: (c)" -> "C". Set "guessed": false.
+- If the text has NO answer key for a question, work out the correct answer yourself and set "guessed": true.
+- Skip any question that has no options in the text. Skip headings, notes, emojis, chat lines and exam tags like (UGC NET 2021).
+- Keep the original wording. Never invent questions. "explanation" = "" unless the text gives one.
+
+TEXT:
+`;
+function chunkText(text, size=5500){
+  const lines = text.replace(/\r/g,'').split('\n').filter(l=>!/^_{3,}$/.test(l.trim()));
+  const chunks=[]; let cur=[], len=0, prev='';
+  for(const ln of lines){
+    const boundary = /^\d{1,3}\.\s+\S/.test(ln.trim()) && (/^\(.*\)$/.test(prev) || /^\([a-h]\)/i.test(prev));
+    if((len>size && boundary) || len>size*2){ chunks.push(cur.join('\n')); cur=[]; len=0; }
+    cur.push(ln); len+=ln.length+1; if(ln.trim()) prev=ln.trim();
+  }
+  if(cur.join('').trim()) chunks.push(cur.join('\n'));
+  return chunks;
+}
+async function aiExtract(text, onProgress){
+  const chunks = chunkText(text); const all=[]; let failed=0;
+  for(let i=0;i<chunks.length;i++){
+    onProgress(i+1, chunks.length, all.length);
+    let ok=false;
+    for(let t=0;t<2 && !ok;t++){
+      try{ const arr = pickJSON(await aiText(EXTRACT_PROMPT+chunks[i],'quick'),'[',']'); all.push(...arr); ok=true; }
+      catch(e){ if(e && e.code==='not_granted') throw e; }
+    }
+    if(!ok) failed++;
+  }
+  const seen=new Set(), out=[];
+  for(const q of all){ const k=String(q.question||'').toLowerCase().replace(/\W+/g,'').slice(0,120)+'|'+(q.options||[]).join('|').toLowerCase().replace(/\W+/g,'').slice(0,80); if(!seen.has(k)){seen.add(k);out.push(q)} }
+  return {raw: out, failed};
+}
+
+/* ---- AI: easy-English reasons ---- */
+async function aiExplain(q){
+  const opts = q.options.map((o,i)=>`${L[i]}) ${o}`).join('\n');
+  const p = `You are a kind teacher. Use VERY easy English: short sentences, simple words, so a 12-year-old can understand. Use your knowledge of banking, finance, insurance, economics and general subjects. Be factually careful; if unsure, say so briefly.
+
+Question: ${q.question}
+Options:
+${opts}
+Correct answer: ${L[q.correct]}
+
+Return ONLY JSON:
+{"correct":"why the correct option is right (2-3 short sentences)","wrong":{"<letter>":"why this option is wrong AND what it really means (1-2 short sentences)"},"tip":"one short trick to remember"}
+"wrong" must have one entry for every wrong letter. For "Codes" questions, say which items are right or wrong and why that code is wrong.`;
+  return pickJSON(await aiText(p,'default'),'{','}');
+}
+
+/* ---- Fallback: Wikipedia (works when file is opened in a normal browser) ---- */
+async function wiki(term){
+  if(wcache[term]!==undefined) return wcache[term];
+  const url = 'https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=1&prop=extracts|info&inprop=url&exintro=1&explaintext=1&exsentences=3&format=json&origin=*&gsrsearch=' + encodeURIComponent(term);
+  try{
+    const ctrl = new AbortController(); const t = setTimeout(()=>ctrl.abort(), 9000);
+    const r = await fetch(url,{signal:ctrl.signal}); clearTimeout(t);
+    const j = await r.json(); const p = j.query && Object.values(j.query.pages)[0];
+    wcache[term] = p && p.extract ? {title:p.title, text:p.extract, url:p.fullurl} : null;
+  }catch(e){ wcache[term] = null; }
+  return wcache[term];
+}
+function easy(text, max=230){
+  let s = text.replace(/\([^)]*\)/g,'').replace(/\[[^\]]*\]/g,'').replace(/\s+/g,' ').replace(/\s([,.;])/g,'$1').trim();
+  const parts = s.match(/[^.!?]+[.!?]+/g) || [s]; let out = '';
+  for(const p of parts){ if((out+p).length>max && out) break; out += p; }
+  return out.trim();
+}
+async function wikiAll(q){
+  const info={};
+  await Promise.all(q.options.map(async(o,k)=>{
+    let r = await wiki(o);
+    if(!r || o.length<4 || /^[\d\s.,%-]+$/.test(o)) r = (await wiki(q.question.split(/\s+/).slice(0,8).join(' ')+' '+o)) || r;
+    info[k]=r;
+  }));
+  return info;
+}
+function getExplain(q){
+  const key = q.question+'|'+q.options.join('|')+'|'+q.correct;
+  if(!ecache[key]) ecache[key] = (async()=>{
+    if(aiReady()){ try{ return {ai: await aiExplain(q)} }catch(e){ if(e&&e.code==='not_granted') return {err:'AI permission was not given.'} } }
+    if($('#net').checked){ try{ return {wiki: await wikiAll(q)} }catch(e){} }
+    return {};
+  })();
+  return ecache[key];
+}
+
+/* ================= FREE SMART READER (no AI) ================= */
+function parseText(text){
+  const noise = [/^_{3,}$/, /^questions?\s*\d+/i, /^\(questions?\b.*\)$/i, /^\(note:/i, /^here (is|are)\b/i, /[\u{1F300}-\u{1FAFF}]/u, /^\((?:UGC|NET|CBSE|SSC|IBPS|RBI|JRF)\b.*\)$/i, /^codes?\s*:?$/i];
+  const lines = text.replace(/\r/g,'').split('\n').map(s=>s.trim()).filter(l=>!noise.some(r=>r.test(l)));
+  const parenStyle = (text.match(/^\s*\(\s*[a-dA-D]\s*\)\s+\S/gm)||[]).length >= 3;
+  const out=[]; let cur=null, lastN=0;
+  const reQ=/^(?:q(?:uestion)?\s*)?(\d+)\s*[\.\):\-]\s*(.+)/i;
+  const reO = parenStyle ? /^\(\s*([A-Ha-h])\s*\)\s*(.+)/ : /^\(?([A-Ha-h])[\)\.\:]\s+(.+)/;
+  const reA=/^\(?\s*(?:ans(?:wer)?|correct(?:\s*answer)?|right\s*answer)\s*[:\-=]\s*\(?([A-Ha-h])?\)?[\)\.]?\s*(.*?)\)?$/i;
+  const reE=/^(?:explanation|reason|exp)\s*[:\-]\s*(.+)/i;
+  const fresh=q=>({question:q,options:[],answer:null,answerText:'',explanation:''});
+  const push=()=>{ if(cur) out.push(cur); cur=null; };
+  for(const ln of lines){
+    if(!ln){ if(cur&&cur.answer!==null) push(); continue; }
+    let m;
+    if(cur && (m=ln.match(reA))){ cur.answer=m[1]?m[1].toUpperCase():''; cur.answerText=m[2]||''; continue; }
+    if(cur && (m=ln.match(reE))){ cur.explanation=m[1]; continue; }
+    if(cur && (m=ln.match(reO))){ cur.options.push(m[2]); continue; }
+    if((m=ln.match(reQ))){
+      const n=+m[1];
+      if(!cur || cur.options.length>0 || n===lastN+1){ push(); cur=fresh(m[2]); lastN=n; continue; }
+    }
+    if(cur && cur.answer!==null && cur.options.length>=2){ push(); cur=fresh(ln); continue; }
+    if(!cur){ cur=fresh(ln); continue; }
+    if(cur.options.length) cur.options[cur.options.length-1]+=' '+ln; else cur.question+='\n'+ln;
+  }
+  push(); return out;
+}
+function parseCSV(text){
+  const rows=[]; let row=[], f='', q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){f+='"';i++} else q=false } else f+=c }
+    else if(c==='"') q=true;
+    else if(c===','){ row.push(f); f='' }
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n')i++; row.push(f); f=''; if(row.some(x=>x.trim()))rows.push(row); row=[] }
+    else f+=c;
+  }
+  row.push(f); if(row.some(x=>x.trim())) rows.push(row);
+  if(rows.length && /^question/i.test(rows[0][0].trim())) rows.shift();
+  return rows.map(r=>{
+    const c=r.map(x=>x.trim()), n=c.length;
+    const hasExp = n>=6 && /^[A-Ha-h]$/.test(c[n-2]);
+    const ans = hasExp?c[n-2]:c[n-1], exp = hasExp?c[n-1]:'';
+    return {question:c[0], options:c.slice(1,hasExp?n-2:n-1).filter(Boolean), answer:ans, answerText:ans, explanation:exp};
+  });
+}
+function parseJSON(text){
+  let d=JSON.parse(text); if(!Array.isArray(d)) d=d.questions||d.items||[];
+  return d.map(o=>({question:o.question||o.q||'', options:o.options||o.choices||o.answers||[],
+    answer:o.answer!==undefined?o.answer:(o.correct!==undefined?o.correct:o.correctAnswer), answerText:'', explanation:o.explanation||o.reason||'', guessed:!!o.guessed}));
+}
+function finalize(raw){
+  const good=[]; let skipped=0;
+  for(const r of raw){
+    const opts=(r.options||[]).map(x=>String(x).trim()).filter(Boolean);
+    let a=r.answer, ci=-1;
+    if(typeof a==='number') ci = a>=opts.length ? a-1 : a;
+    else if(typeof a==='string'){
+      const s=a.trim();
+      if(/^[A-Ha-h]$/.test(s)) ci=L.indexOf(s.toUpperCase());
+      else if(/^\d+$/.test(s)) ci=parseInt(s)-1;
+      else ci=opts.findIndex(o=>o.toLowerCase()===s.toLowerCase());
+      if(ci<0 && r.answerText) ci=opts.findIndex(o=>o.toLowerCase()===r.answerText.trim().toLowerCase());
+    }
+    if(!r.question || opts.length<2 || ci<0 || ci>=opts.length){ skipped++; continue; }
+    good.push({question:String(r.question).trim(), options:opts, correct:ci, explanation:(r.explanation||'').trim(), guessed:!!r.guessed});
+  }
+  return {good, skipped};
+}
+function parseAny(name,text){
+  const n=(name||'').toLowerCase(), t=text.trim();
+  if(n.endsWith('.json')||t.startsWith('[')||t.startsWith('{')){ try{ return parseJSON(t) }catch(e){} }
+  if(n.endsWith('.csv')) return parseCSV(t);
+  return parseText(t);
+}
+
+/* ================= QUIZ ================= */
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]} return a }
+function startQuiz(list){
+  Q=list.map(q=>({...q, options:[...q.options]}));
+  if($('#shO').checked) Q.forEach(q=>{ const c=q.options[q.correct]; shuffle(q.options); q.correct=q.options.indexOf(c) });
+  if($('#shQ').checked) shuffle(Q);
+  idx=0; score=0; answers=[];
+  $('#setup').hidden=true; $('#result').hidden=true; $('#quiz').hidden=false; show();
+}
+function show(){
+  const q=Q[idx];
+  $('#qn').textContent=`Question ${idx+1} of ${Q.length}`; $('#sc').textContent=`Score: ${score}`;
+  $('#pb').style.width=(idx/Q.length*100)+'%'; $('#qt').textContent=q.question;
+  $('#ops').innerHTML=q.options.map((o,i)=>`<button class="opt" data-i="${i}"><span class="l">${L[i]}</span><span>${esc(o)}</span></button>`).join('');
+  $('#ops').querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(+b.dataset.i));
+  $('#expc').hidden=true; $('#nav').hidden=true;
+  $('#next').textContent = idx===Q.length-1 ? 'See result ✓' : 'Next →';
+  if($('#net').checked){ const my=idx; getExplain(q).then(()=>{ if(Q[my+1]) getExplain(Q[my+1]); }); } // get reasons ready early
+}
+async function pick(i){
+  const q=Q[idx], my=idx, ok=i===q.correct; if(ok) score++;
+  answers.push({q, chosen:i, ok}); $('#sc').textContent=`Score: ${score}`;
+  [...$('#ops').children].forEach((b,k)=>{ b.disabled=true; if(k===q.correct) b.classList.add('right'); else if(k===i) b.classList.add('wrong'); });
+  $('#nav').hidden=false;
+  const box=$('#expc'); box.hidden=false;
+  const head = `<h3>${ok?'✅ Correct! Well done.':'❌ Not correct.'} Right answer: ${L[q.correct]}) ${esc(q.options[q.correct])}</h3>`
+    + (q.guessed?`<div class="msg">⚠ Your file had no answer key. Claude AI chose this answer — please double-check it.</div>`:'');
+  if(!$('#net').checked){ box.innerHTML=head+(q.explanation?`<div class="item ok"><b>Reason</b>${esc(q.explanation)}</div>`:''); return; }
+  box.innerHTML=head+'<div class="spin">🔎 Finding easy reasons…</div>';
+  const info=await getExplain(q); if(my!==idx) return;
+  let h=head;
+  if(info.ai){
+    const a=info.ai, w=a.wrong||{};
+    h+=`<div class="item ok"><b>✔ Why ${L[q.correct]}) “${esc(q.options[q.correct])}” is right</b>${esc(q.explanation?q.explanation+' ':'')}${esc(a.correct||'')}</div>`;
+    q.options.forEach((o,k)=>{ if(k===q.correct) return;
+      h+=`<div class="item bad"><b>✘ Why ${L[k]}) “${esc(o)}” is wrong${k===i?' (you chose this)':''}</b>${esc(w[L[k]]||w[k]||'This is not the best answer for this question.')}</div>`; });
+    if(a.tip) h+=`<div class="item"><b>💡 Remember</b>${esc(a.tip)}</div>`;
+    h+=`<div class="src">Reasons written by Claude AI in easy English. Please verify important exam facts in your textbook.</div>`;
+  }else{
+    const wk=info.wiki||{};
+    h+=`<div class="item ok"><b>✔ Why ${L[q.correct]}) “${esc(q.options[q.correct])}” is right</b>${esc(q.explanation||'')} ${wk[q.correct]?esc(easy(wk[q.correct].text))+` <div class="src">Source: <a href="${esc(wk[q.correct].url)}" target="_blank" rel="noopener">Wikipedia – ${esc(wk[q.correct].title)}</a></div>`:''}</div>`;
+    q.options.forEach((o,k)=>{ if(k===q.correct) return; const w=wk[k];
+      h+=`<div class="item bad"><b>✘ Why ${L[k]}) “${esc(o)}” is wrong${k===i?' (you chose this)':''}</b>This option does not answer the question. The correct answer is “${esc(q.options[q.correct])}”. `
+        +(w?`<br><i>What it really means:</i> ${esc(easy(w.text))} <div class="src">Source: <a href="${esc(w.url)}" target="_blank" rel="noopener">Wikipedia – ${esc(w.title)}</a></div>`:'')+`</div>`; });
+    if(info.err) h+=`<div class="msg">${esc(info.err)}</div>`;
+    else if(!aiReady()) h+=`<div class="src">Tip: turn on AI (see top of page) for better, easier reasons.</div>`;
+  }
+  box.innerHTML=h;
+}
+$('#next').onclick=()=>{ idx++; if(idx>=Q.length) finish(); else show(); };
+function finish(){
+  $('#quiz').hidden=true; const r=$('#result'); r.hidden=false;
+  const pct=Math.round(score/Q.length*100), wrongs=answers.filter(a=>!a.ok);
+  r.innerHTML=`<div class="card" style="text-align:center"><div>Your result</div><div class="big">${score} / ${Q.length}</div>
+    <div>${pct}% — ${pct>=80?'Excellent! 🎉':pct>=50?'Good, keep practising 👍':'Keep trying, you will improve 💪'}</div>
+    <div class="row" style="justify-content:center;margin-top:16px">
+      ${wrongs.length?'<button class="primary" id="rw">Retry wrong questions</button>':''}
+      <button id="ra">Retake all</button><button id="nw">New file</button></div></div>
+    <div class="card"><b>Review</b>${answers.map((a,n)=>`<div class="rv">${a.ok?'✅':'❌'} <b style="white-space:pre-line">${n+1}. ${esc(a.q.question)}</b><br>
+      Your answer: ${esc(a.q.options[a.chosen])}${a.ok?'':`<br>Correct answer: <b>${esc(a.q.options[a.q.correct])}</b>`}</div>`).join('')}</div>`;
+  if(wrongs.length) $('#rw').onclick=()=>startQuiz(wrongs.map(a=>a.q));
+  $('#ra').onclick=()=>startQuiz(answers.map(a=>a.q));
+  $('#nw').onclick=()=>{ r.hidden=true; $('#setup').hidden=false; };
+}
+
+/* ================= SETUP ================= */
+let fileName='';
+function say(t,ok){ $('#smsg').innerHTML=t?`<div class="msg ${ok?'ok':''}">${t}</div>`:''; }
+function readFile(f){
+  fileName=f.name; const rd=new FileReader();
+  rd.onload=()=>{ $('#paste').value=rd.result; say(`Loaded <b>${esc(f.name)}</b> (${rd.result.length.toLocaleString()} characters). Press “Make Quiz”.`,true); };
+  rd.readAsText(f);
+}
+$('#drop').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{ if(e.target.files[0]) readFile(e.target.files[0]) };
+['dragover','dragenter'].forEach(ev=>$('#drop').addEventListener(ev,e=>{e.preventDefault();$('#drop').classList.add('on')}));
+['dragleave','drop'].forEach(ev=>$('#drop').addEventListener(ev,e=>{e.preventDefault();$('#drop').classList.remove('on')}));
+$('#drop').addEventListener('drop',e=>{ if(e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]) });
+$('#key').addEventListener('input',()=>{});
+
+$('#make').onclick=async()=>{
+  const t=$('#paste').value.trim(); if(!t){ say('Please upload a file or paste some questions first.'); return; }
+  const btn=$('#make'); let raw, note='';
+  const structured = /\.(json|csv)$/i.test(fileName) || /^[\[{]/.test(t);
+  if($('#ai').checked && aiReady() && !structured){
+    btn.disabled=true;
+    try{
+      const r=await aiExtract(t,(i,n,c)=>say(`🤖 AI is reading your questions… part ${i} of ${n} (${c} found so far)`,true));
+      raw=r.raw; if(r.failed) note=` ${r.failed} part(s) could not be read by AI.`;
+    }catch(e){ say('AI problem: '+esc(e.message||e.code||'unknown')+'. Using the free smart reader instead.'); raw=null; }
+    btn.disabled=false;
+  }else if($('#ai').checked && !aiReady() && !structured){
+    note=' (AI is off — used the free smart reader.)';
+  }
+  if(!raw){ try{ raw=parseAny(fileName,t) }catch(e){ say('Could not read the file: '+esc(e.message)); return; } }
+  const {good,skipped}=finalize(raw);
+  if(!good.length){ say('No valid questions found. Each question needs at least 2 options and an answer.'+note); return; }
+  const gs=good.filter(q=>q.guessed).length;
+  say(`✅ Found <b>${good.length}</b> questions.`+(skipped?` ${skipped} skipped (no options).`:'')+(gs?` ${gs} had no answer key — AI chose them (marked ⚠).`:'')+note, true);
+  startQuiz(good);
+};
+const SAMPLE=`1. What is the capital of France?
+A) Berlin
+B) Paris
+C) Madrid
+D) Rome
+Answer: B
+
+2. Which planet is known as the Red Planet?
+(a) Venus
+(b) Jupiter
+(c) Mars
+(d) Saturn
+(Correct Answer: (c))
+
+3. Which gas do plants take in for photosynthesis?
+A) Oxygen
+B) Carbon dioxide
+C) Nitrogen
+D) Hydrogen
+Answer: B`;
+$('#sample').onclick=()=>{ $('#paste').value=SAMPLE; fileName=''; say('Sample loaded. Press “Make Quiz”.',true); };
+$('#dl').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([SAMPLE],{type:'text/plain'})); a.download='sample-mcq.txt'; a.click(); };
+</script>
+
+</body>
+</html>
